@@ -1,0 +1,50 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  selenium-java:
+    name: Selenium + Java (Chrome, headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Download dependencies (retry on Maven Central rate limiting)
+        run: |
+          for attempt in 1 2 3 4; do
+            if mvn -B -q -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve org.apache.maven.plugins:maven-dependency-plugin:3.8.1:resolve-plugins; then
+              exit 0
+            fi
+            echo "Dependency download failed (attempt $attempt, often Maven Central HTTP 429); retrying in 60s"
+            sleep 60
+          done
+          exit 1
+
+      - name: Run Cucumber suite (Claude online when the ANTHROPIC_API_KEY secret is set, offline otherwise)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: mvn -B test -Dbrowser=chrome -Dheadless=true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drug-management-selenium-java-reports
+          path: |
+            target/cucumber-reports
+            target/surefire-reports
+            target/ai
+          if-no-files-found: ignore
