@@ -128,6 +128,46 @@ public class PharmacyPage extends BasePage {
     public int logRowCount() { return driver.findElements(LOG_ROWS).size(); }
     public String firstLogRow() { return driver.findElements(LOG_ROWS).isEmpty() ? "" : driver.findElements(LOG_ROWS).get(0).getText(); }
 
+    // ---- restock and reorder suggestions ----
+    private static final By TAB_RESTOCK = By.id("tab-restock");
+    private static final By RESTOCK_DRUG = By.id("restock-drug");
+    private static final By RESTOCK_QTY = By.id("restock-qty");
+    private static final By RESTOCK_EXPIRY = By.id("restock-expiry");
+    private static final By RESTOCK_SUPPLIER = By.id("restock-supplier");
+    private static final By RESTOCK_SUBMIT = By.id("restock-submit");
+    private static final By RESTOCK_MESSAGE = By.cssSelector("#restock-message .alert");
+    private static final By RESTOCK_ROWS = By.cssSelector("#restock-rows tr");
+    private static final By REORDER_ROWS = By.cssSelector("#reorder-rows tr:not(.empty)");
+
+    public PharmacyPage openRestockTab() { click(TAB_RESTOCK); waitForVisible(RESTOCK_DRUG); return this; }
+
+    /** Keys: drug (option text prefix), quantity, expiry (yyyy-MM-dd), supplier. */
+    public PharmacyPage fillRestockForm(Map<String, String> form) {
+        if (form.containsKey("drug")) {
+            org.openqa.selenium.support.ui.Select select = new org.openqa.selenium.support.ui.Select(waitForVisible(RESTOCK_DRUG));
+            select.getOptions().stream().filter(o -> o.getText().startsWith(form.get("drug"))).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("No drug option starting with " + form.get("drug"))).click();
+        }
+        if (form.containsKey("quantity")) { type(RESTOCK_QTY, form.get("quantity")); }
+        if (form.containsKey("expiry")) { setDateInput(RESTOCK_EXPIRY, form.get("expiry")); }
+        if (form.containsKey("supplier")) { type(RESTOCK_SUPPLIER, form.get("supplier")); }
+        return this;
+    }
+
+    public PharmacyPage submitRestock() { click(RESTOCK_SUBMIT); return this; }
+    public String restockMessage() { return text(RESTOCK_MESSAGE); }
+    public int restockLogCount() { return driver.findElements(RESTOCK_ROWS).size(); }
+    public String firstRestockRow() { return driver.findElements(RESTOCK_ROWS).isEmpty() ? "" : driver.findElements(RESTOCK_ROWS).get(0).getText(); }
+
+    /** Drug name to suggested order quantity, from the Alerts tab. */
+    public Map<String, String> reorderSuggestions() {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (WebElement row : driver.findElements(REORDER_ROWS)) {
+            out.put(row.getAttribute("data-name"), row.findElement(By.cssSelector(".suggested")).getText().trim());
+        }
+        return out;
+    }
+
     // ---- self-healing demonstrations ----
     public PharmacyPage searchWithLegacyLocator(String text) {
         type(LEGACY_SEARCH, "Search field of the inventory (placeholder \"name or form\")", text);
