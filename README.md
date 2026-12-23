@@ -22,7 +22,7 @@ through PicoContainer. Failed scenarios keep a screenshot and a triage note in t
 
 Matching frameworks for the drug-management domain: `drug-management-playwright-dotnet` and `drug-management-restassured-java`.
 
-## Features and scenarios (22)
+## Features and scenarios (29)
 
 | Feature (tag) | Scenario |
 |---|---|
@@ -48,6 +48,13 @@ Matching frameworks for the drug-management domain: `drug-management-playwright-
 | ai-assisted (`@ai`) | A search field whose locator no longer matches is healed and the filter still works |
 | ai-assisted | Two broken locators on the add-drug form are healed and the drug is added |
 | ai-assisted | A healed locator is cached and reused instead of being healed again |
+| dashboard (`@dashboard`) | The inventory summary totals the seeded stock |
+| dashboard | Dispensing lowers the units and the stock value |
+| dashboard | Adding a drug raises every total |
+| dashboard | The dispense form hints the stock and whether a prescription is needed |
+| dashboard | A fresh log says nothing has been dispensed |
+| dashboard | Resetting the demo data restores the seeded stock |
+| dashboard | A past expiry and a negative price are both rejected |
 
 The `@ai` scenarios drive `PharmacyPage` through locators that are broken on purpose (`#inventory-search-legacy`, `#drug-name-legacy`, `button#add-drug-legacy`) and
 assert on the heal log and cache.
